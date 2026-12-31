@@ -95,7 +95,8 @@ The *Deepgram* page, in the sidebar, is for administrators only. It shows:
 
 The monthly totals are kept for 24 months, also when their commands are no longer in the list.
 
-If you take the page out of the sidebar, it stays at `/deepgram-streaming-stt`: add that to the address
+You can also open it from the *Deepgram Streaming* device of the integration, or from the options. If you
+take the page out of the sidebar, it stays at `/deepgram-streaming-stt`: add that to the address
 of your Home Assistant, or use it as the navigation path of a dashboard button.
 
 ### Costs

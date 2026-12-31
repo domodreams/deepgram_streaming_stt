@@ -48,7 +48,7 @@
     "step": {
       "init": {
         "title": "Transcription options",
-        "description": "The model and the first three options apply to everything you say to Assist.",
+        "description": "The model and the first three options apply to everything you say to Assist. [Open the history and the costs]({page}).",
         "data": {
           "model": "Model",
           "smart_format": "Smart formatting",

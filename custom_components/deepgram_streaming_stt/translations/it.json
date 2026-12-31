@@ -48,7 +48,7 @@
     "step": {
       "init": {
         "title": "Opzioni di trascrizione",
-        "description": "Il modello e le prime tre opzioni valgono per tutto quello che dici ad Assist.",
+        "description": "Il modello e le prime tre opzioni valgono per tutto quello che dici ad Assist. [Apri la cronologia e i costi]({page}).",
         "data": {
           "model": "Modello",
           "smart_format": "Formattazione intelligente",

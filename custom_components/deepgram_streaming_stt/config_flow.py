@@ -41,6 +41,7 @@ from .const import (
     MODELS,
     NAME,
     OTHER_DOMAIN,
+    PANEL_URL,
     get_settings,
     model_options,
 )
@@ -202,4 +203,8 @@ class DeepgramStreamOptionsFlow(OptionsFlowWithReload):
             vol.Required(name, default=now[name]): selector
             for name, selector in selectors.items()
         }
-        return self.async_show_form(step_id="init", data_schema=vol.Schema(fields))
+        return self.async_show_form(
+            step_id="init",
+            data_schema=vol.Schema(fields),
+            description_placeholders={"page": f"/{PANEL_URL}"},
+        )

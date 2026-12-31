@@ -23,12 +23,12 @@ from .const import (
     CONF_SAVE_AUDIO,
     CONF_SIDEBAR,
     DOMAIN,
+    PANEL_URL,
     get_settings,
     model_options,
 )
 from .history import SIGNAL, TURN_ID, History
 
-PANEL_URL = "deepgram-streaming-stt"
 PANEL_ELEMENT = "deepgram-streaming-stt-panel"
 SCRIPT_URL = f"/{DOMAIN}/panel.js"
 SCRIPT = Path(__file__).with_name("panel.js")

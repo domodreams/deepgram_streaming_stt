@@ -19,6 +19,8 @@ from aiohttp import web
 from homeassistant import config_entries
 from homeassistant.components import stt
 from homeassistant.data_entry_flow import FlowResultType
+from homeassistant.helpers import device_registry as dr
+from homeassistant.helpers import entity_registry as er
 from pytest_homeassistant_custom_component.common import MockConfigEntry, mock_component
 
 DOMAIN = "deepgram_streaming_stt"
@@ -157,6 +159,12 @@ async def test_options(hass, entry, aioclient_mock):
     assert done["type"] is FlowResultType.CREATE_ENTRY
     entity = stt.async_get_speech_to_text_entity(hass, ENTITY)
     assert "zu" not in entity.supported_languages  # reloaded with the other model
+
+
+async def test_device_opens_the_page(hass, entry):
+    device = dr.async_get(hass).async_get(er.async_get(hass).async_get(ENTITY).device_id)
+    assert device.configuration_url == "homeassistant://deepgram-streaming-stt"
+    assert hass.states.get(ENTITY).name == "Deepgram Streaming"
 
 
 async def test_change_key(hass, entry, aioclient_mock):

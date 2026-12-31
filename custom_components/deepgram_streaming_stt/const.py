@@ -13,6 +13,7 @@ if TYPE_CHECKING:
 DOMAIN = "deepgram_streaming_stt"
 OTHER_DOMAIN = "deepgram_stt"  # the integration whose key can be reused
 NAME = "Deepgram Streaming STT"
+PANEL_URL = "deepgram-streaming-stt"  # the page with the history
 
 CONF_HISTORY = "history"
 CONF_LANGUAGES = "languages"  # of a chosen model that is not in SUPPORTED_LANGUAGES

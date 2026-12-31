@@ -22,6 +22,7 @@ from homeassistant.config_entries import ConfigEntry
 from homeassistant.const import CONF_API_KEY
 from homeassistant.core import HomeAssistant
 from homeassistant.helpers.aiohttp_client import async_get_clientsession
+from homeassistant.helpers.device_registry import DeviceEntryType, DeviceInfo
 from homeassistant.helpers.entity_platform import AddConfigEntryEntitiesCallback
 
 from .client import (
@@ -35,6 +36,8 @@ from .client import (
 from .const import (
     CONF_MODEL,
     DEFAULT_FORMAT,
+    DOMAIN,
+    PANEL_URL,
     get_languages,
     get_settings,
 )
@@ -63,13 +66,21 @@ class DeepgramStreamEntity(SpeechToTextEntity):
     the default ``audio_processing`` says.
     """
 
-    _attr_name = "Deepgram Streaming"
+    _attr_has_entity_name = True
+    _attr_name = None  # the name of the device
 
     def __init__(self, entry: ConfigEntry) -> None:
         """Initialize the entity."""
         self._entry = entry
         self._last: Transcript | None = None
         self._attr_unique_id = f"{entry.entry_id}_stt"
+        self._attr_device_info = DeviceInfo(
+            identifiers={(DOMAIN, entry.entry_id)},
+            name="Deepgram Streaming",
+            manufacturer="Deepgram",
+            entry_type=DeviceEntryType.SERVICE,
+            configuration_url=f"homeassistant://{PANEL_URL}",  # its button opens the page
+        )
 
     @property
     def supported_languages(self) -> list[str]:
