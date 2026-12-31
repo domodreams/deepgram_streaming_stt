@@ -18,6 +18,7 @@ import time
 import unittest
 import wave
 from contextlib import aclosing
+from dataclasses import asdict
 
 import pytest
 
@@ -54,12 +55,17 @@ def sound(seconds):
     return b"".join((n % 65536).to_bytes(2, "little") for n in range(count))
 
 
-def results(text, final=True):
+def results(text, final=True, confidence=None):
+    alternative = {"transcript": text}
+    if confidence is not None:
+        words = [{"word": word, "confidence": confidence} for word in text.split()]
+        alternative |= {"confidence": confidence, "words": words}
     return {
         "type": "Results",
         "is_final": final,
         "speech_final": final,
-        "channel": {"alternatives": [{"transcript": text}]},
+        "channel": {"alternatives": [alternative]},
+        "metadata": {"request_id": "live-from-results"},
     }
 
 
@@ -85,9 +91,11 @@ class FakeDeepgram:
     async def live(self, request):
         self.query, self.auth = dict(request.query), request.headers["Authorization"]
         await asyncio.sleep(self.handshake_delay)
+        headers = {"dg-request-id": "live-from-headers"}
         if self.handshake_status != 101:
-            return web.Response(status=self.handshake_status)
+            return web.Response(status=self.handshake_status, headers=headers)
         ws = web.WebSocketResponse()
+        ws.headers.update(headers)
         await ws.prepare(request)
         try:
             async for message in ws:
@@ -116,7 +124,10 @@ class FakeDeepgram:
 
     async def post(self, request):
         self.posts.append((dict(request.query), request.headers, await request.read()))
-        answer = {"results": {"channels": [{"alternatives": [{"transcript": self.recorded}]}]}}
+        answer = {
+            "metadata": {"request_id": "recorded-id"},
+            "results": {"channels": [{"alternatives": [{"transcript": self.recorded}]}]},
+        }
         return web.json_response(answer, status=self.recorded_status)
 
     def posted_audio(self):
@@ -466,6 +477,119 @@ def test_log_has_the_figures_but_no_key_and_no_text(caplog):
     assert KEY not in caplog.text
     assert "segreta" not in caplog.text
     assert "registrazione" not in caplog.text
+
+
+def test_record_of_a_turn():
+    async def scenario(fake, client):
+        fake.during = [results("accendi la", confidence=0.9)]
+        fake.after = [results("luce", confidence=0.5), results("")]
+        before = time.time()
+        _, final = await turn(client, speak(sound(0.5)))
+        record = final.record
+        assert before <= record.started_at <= time.time()
+        assert [asdict(piece) for piece in record.pieces] == [
+            {
+                "text": "accendi la",
+                "confidence": 0.9,
+                "words": [("accendi", 0.9), ("la", 0.9)],
+                "final": True,
+            },
+            {"text": "luce", "confidence": 0.5, "words": [("luce", 0.5)], "final": True},
+        ]
+        assert (record.text, record.path) == ("accendi la luce", dg.STREAMING)
+        assert (record.audio_s, record.live_s, record.recorded_s) == (0.5, 0.5, 0)
+        assert (record.connect_ms, record.finish_ms) == (final.connect_ms, final.finish_ms)
+        assert record.live_request_id == "live-from-results"
+        assert (record.recorded_request_id, record.error, record.live_error) == (None,) * 3
+
+    run(scenario)
+
+
+def test_record_marks_the_text_that_was_never_final():
+    async def scenario(fake, client):
+        fake.during = [results("spegni"), results("tutto", final=False)]
+        fake.end = False
+        _, final = await turn(client, speak(sound(0.2)))
+        assert [(p.text, p.final) for p in final.record.pieces] == [
+            ("spegni", True),
+            ("tutto", False),
+        ]
+
+    run(scenario, finish_timeout=0.1)
+
+
+def test_record_of_a_fallback_counts_both_requests():
+    async def scenario(fake, client):
+        fake.drop_after = 9600
+        _, final = await turn(client, speak(sound(1)))
+        record = final.record
+        assert record.path == dg.FALLBACK
+        assert 0.3 <= record.live_s <= 1
+        assert record.recorded_s == 1
+        assert [piece.text for piece in record.pieces] == [fake.recorded]
+        assert record.live_request_id == "live-from-headers"  # no message ever came
+        assert record.recorded_request_id == "recorded-id"
+        assert record.live_error and record.error is None
+
+    run(scenario)
+
+
+@pytest.mark.parametrize(
+    ("status", "path", "error"),
+    [
+        (401, dg.STREAMING, "Deepgram rejected the API key"),
+        (503, dg.FALLBACK, "Deepgram answered HTTP 503"),
+    ],
+)
+def test_record_of_a_failed_turn(status, path, error):
+    record = dg.Record()
+
+    async def scenario(fake, client):
+        fake.handshake_status = fake.recorded_status = status
+        with pytest.raises(dg.DeepgramError):
+            async with aclosing(client.transcribe(speak(sound(0.3)), OPTIONS, record)) as items:
+                async for _ in items:
+                    pass
+
+    run(scenario)
+    assert (record.path, record.error, record.text) == (path, error, "")
+    assert (record.live_s, record.recorded_s) == (0, 0)  # refused: nothing to pay
+    assert record.live_request_id == "live-from-headers"
+    assert record.finish_ms is not None
+    if path == dg.FALLBACK:
+        assert record.audio_s == 0.3
+
+
+def test_record_of_an_unreachable_deepgram_has_no_key():
+    record = dg.Record()
+
+    async def scenario(fake, client):
+        with pytest.raises(dg.DeepgramError):
+            async with aclosing(client.transcribe(speak(sound(0.1)), OPTIONS, record)) as items:
+                async for _ in items:
+                    pass
+
+    run(scenario, live_url="ws://127.0.0.1:1/", recorded_url="http://127.0.0.1:1/")
+    assert "ClientConnectorError" in record.error
+    assert (record.recorded_s, record.recorded_request_id) == (0, None)
+    assert KEY not in repr(record)
+
+
+def test_malformed_facts_do_not_lose_the_text():
+    message = results("ciao")
+    message["metadata"] = "?"
+    message["channel"]["alternatives"][0] |= {
+        "confidence": "high",
+        "words": [None, {"word": 1, "confidence": 1}, {"word": "ciao"}],
+    }
+
+    async def scenario(fake, client):
+        fake.after = [message]
+        _, final = await turn(client, speak(sound(0.1)))
+        assert final.record.pieces == [dg.Piece("ciao")]
+        assert final.record.live_request_id == "live-from-headers"
+
+    run(scenario)
 
 
 def test_translations_have_the_same_strings():
