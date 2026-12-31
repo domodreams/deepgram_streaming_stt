@@ -24,7 +24,14 @@ const EN = {
   requests: "Requests",
   spoken: "Text-to-speech characters",
   missing: (scopes) => `For the real figures the API key lacks these permissions: ${scopes}.`,
-  changeKey: "Change the key: three-dot menu of the integration, Reconfigure",
+  settings: "Settings",
+  changeKey: "Change the API key",
+  loading: "Loading…",
+  save: "Save",
+  saveAndDelete: "Save and delete",
+  saved: "Saved.",
+  historyWarning: "Turning off the history deletes the commands, the totals and the saved audio. It cannot be undone.",
+  audioWarning: "Turning off the audio deletes the recordings saved so far. It cannot be undone.",
   accountFailed: "Could not read the figures of the account.",
   model: "Model",
   use: "Use this model",
@@ -94,7 +101,14 @@ const IT = {
   requests: "Richieste",
   spoken: "Caratteri di sintesi vocale",
   missing: (scopes) => `Per i dati reali alla chiave API mancano questi permessi: ${scopes}.`,
-  changeKey: "Cambia la chiave: menu con i tre puntini dell'integrazione, Riconfigura",
+  settings: "Impostazioni",
+  changeKey: "Cambia la chiave API",
+  loading: "Caricamento…",
+  save: "Salva",
+  saveAndDelete: "Salva e cancella",
+  saved: "Salvato.",
+  historyWarning: "Se disattivi la cronologia, i comandi, i totali e l'audio salvato vengono cancellati. Non si può annullare.",
+  audioWarning: "Se disattivi l'audio, le registrazioni salvate finora vengono cancellate. Non si può annullare.",
   accountFailed: "Impossibile leggere i dati dell'account.",
   model: "Modello",
   use: "Usa questo modello",
@@ -145,6 +159,18 @@ const IT = {
   actionError: "Non ha funzionato. Riprova.",
 };
 
+// Home Assistant's own dialogs cannot be opened from here: they need its internal
+// modules. These are the same flows, with the same texts, drawn by this page.
+const FLOWS = {
+  options: { path: "config/config_entries/options/flow", start: (entry) => ({ handler: entry }) },
+  config: {
+    path: "config/config_entries/flow",
+    start: (entry) => ({ handler: DOMAIN, entry_id: entry }), // reconfigure
+  },
+};
+
+const SETTINGS_ICON =
+  "M12,8A4,4 0 0,1 16,12A4,4 0 0,1 12,16A4,4 0 0,1 8,12A4,4 0 0,1 12,8M12,10A2,2 0 0,0 10,12A2,2 0 0,0 12,14A2,2 0 0,0 14,12A2,2 0 0,0 12,10M10,22C9.75,22 9.54,21.82 9.5,21.58L9.13,18.93C8.5,18.68 7.96,18.34 7.44,17.94L4.95,18.95C4.73,19.03 4.46,18.95 4.34,18.73L2.34,15.27C2.21,15.05 2.27,14.78 2.46,14.63L4.57,12.97L4.5,12L4.57,11L2.46,9.37C2.27,9.22 2.21,8.95 2.34,8.73L4.34,5.27C4.46,5.05 4.73,4.96 4.95,5.05L7.44,6.05C7.96,5.66 8.5,5.32 9.13,5.07L9.5,2.42C9.54,2.18 9.75,2 10,2H14C14.25,2 14.46,2.18 14.5,2.42L14.87,5.07C15.5,5.32 16.04,5.66 16.56,6.05L19.05,5.05C19.27,4.96 19.54,5.05 19.66,5.27L21.66,8.73C21.79,8.95 21.73,9.22 21.54,9.37L19.43,11L19.5,12L19.43,13L21.54,14.63C21.73,14.78 21.79,15.05 21.66,15.27L19.66,18.73C19.54,18.95 19.27,19.04 19.05,18.95L16.56,17.95C16.04,18.34 15.5,18.68 14.87,18.93L14.5,21.58C14.46,21.82 14.25,22 14,22H10M11.25,4L10.88,6.61C9.68,6.86 8.62,7.5 7.85,8.39L5.44,7.35L4.69,8.65L6.8,10.2C6.4,11.37 6.4,12.64 6.8,13.8L4.68,15.36L5.43,16.66L7.86,15.62C8.63,16.5 9.68,17.14 10.87,17.38L11.24,20H12.76L13.13,17.39C14.32,17.14 15.37,16.5 16.14,15.62L18.57,16.66L19.32,15.36L17.2,13.81C17.6,12.64 17.6,11.37 17.2,10.2L19.31,8.65L18.56,7.35L16.15,8.39C15.38,7.5 14.32,6.86 13.12,6.62L12.75,4H11.25Z";
 const MENU_ICON = "M3,6H21V8H3V6M3,11H21V13H3V11M3,16H21V18H3V16Z";
 const REFRESH_ICON =
   "M17.65,6.35C16.2,4.9 14.21,4 12,4A8,8 0 0,0 4,12A8,8 0 0,0 12,20C15.73,20 18.84,17.45 19.73,14H17.65C16.83,16.33 14.61,18 12,18A6,6 0 0,1 6,12A6,6 0 0,1 12,6C13.66,6 15.14,6.69 16.22,7.78L13,11H20V4L17.65,6.35Z";
@@ -170,7 +196,6 @@ h3 { margin: 0 0 6px; font-size: 14px; font-weight: 500; }
 .head { display: flex; flex-wrap: wrap; align-items: center; gap: 8px 16px; }
 .head h2 { flex: 1; }
 .soft { color: var(--secondary-text-color, #727272); }
-a { color: var(--primary-color, #03a9f4); }
 .small { font-size: 12px; }
 .tiles { display: grid; grid-template-columns: repeat(auto-fit, minmax(120px, 1fr)); gap: 16px; margin: 12px 0 0; }
 .tiles dt { color: var(--secondary-text-color, #727272); font-size: 12px; }
@@ -229,7 +254,34 @@ dialog { max-width: min(400px, calc(100vw - 32px)); padding: 20px; border: 0; bo
   color: var(--primary-text-color, #212121); background: var(--card-background-color, #fff); }
 dialog::backdrop { background: rgba(0, 0, 0, .5); }
 dialog .row { justify-content: flex-end; margin-top: 20px; }
+dialog.flow { width: min(560px, calc(100vw - 32px)); max-width: none; max-height: calc(100dvh - 32px);
+  padding: 0; overflow: hidden; }
+.flow form { display: flex; flex-direction: column; max-height: inherit; }
+.flow h2 { padding: 20px 20px 12px; font-size: 20px; }
+.flow .body { flex: 1; min-height: 0; overflow-y: auto; padding: 0 20px 16px; display: grid; gap: 16px; }
+.flow .body > p { margin: 0; }
+.flow .row { margin: 0; padding: 12px 20px calc(12px + env(safe-area-inset-bottom, 0px));
+  border-top: 1px solid var(--divider-color, #e0e0e0); }
+.field { display: grid; gap: 4px; }
+.field.switch { grid-template-columns: minmax(0, 1fr) auto; gap: 4px 16px; align-items: center; }
+.field.switch input { grid-column: 2; grid-row: 1; }
+.field.switch .soft, .field .error { grid-column: 1 / -1; }
+.field label { cursor: pointer; }
+.field select, .field input:not([type=checkbox]) { width: 100%; min-height: 44px; padding: 0 12px; font: inherit;
+  color: inherit; background: var(--secondary-background-color, #e5e5e5); border-radius: 8px;
+  border: 1px solid var(--divider-color, #e0e0e0); }
+.field input[type=checkbox] { appearance: none; width: 40px; height: 24px; border-radius: 12px; cursor: pointer;
+  background: var(--secondary-text-color, #727272); transition: background .15s; }
+.field input[type=checkbox]::before { content: ""; display: block; width: 18px; height: 18px; margin: 3px;
+  border-radius: 50%; background: #fff; transition: transform .15s; }
+.field input[type=checkbox]:checked { background: var(--primary-color, #03a9f4); }
+.field input[type=checkbox]:checked::before { transform: translateX(16px); }
+.error { color: var(--error-color, #db4437); }
+button.main.danger { color: #fff; background: var(--error-color, #db4437); }
 @media (max-width: 700px) {
+  dialog.flow { width: 100vw; height: 100dvh; max-height: none; border-radius: 0; }
+  .flow form { height: 100%; }
+  .flow h2 { padding-top: calc(20px + env(safe-area-inset-top, 0px)); }
   main { padding: 8px 8px 24px; gap: 8px; }
   .tiles { grid-template-columns: 1fr 1fr; gap: 12px; }
   .columns { display: none; }
@@ -282,6 +334,7 @@ class DeepgramStreamingSttPanel extends HTMLElement {
     this._rows = new Map();
     this._urls = [];
     this._reload = () => this._load();
+    this._flows = new Set(); // what closes the dialogs that are open
   }
 
   set hass(hass) {
@@ -302,6 +355,7 @@ class DeepgramStreamingSttPanel extends HTMLElement {
   }
 
   disconnectedCallback() {
+    this._closeFlows();
     this._subscription?.then((stop) => stop()).catch(() => {});
     this._subscription = undefined;
     this._hass?.connection.removeEventListener("ready", this._reload);
@@ -342,6 +396,7 @@ class DeepgramStreamingSttPanel extends HTMLElement {
   _event(event) {
     if (!event.turn) {
       this._load();
+      this._loadAccount(false); // the key may be another one
       return;
     }
     this._totals = event.totals;
@@ -356,6 +411,7 @@ class DeepgramStreamingSttPanel extends HTMLElement {
   async _load() {
     try {
       const data = await this._call("list");
+      this._entryId = data.entry_id;
       this._turns = data.turns;
       this._totals = data.totals;
       const changed = this._settings?.model !== data.settings.model;
@@ -438,6 +494,7 @@ class DeepgramStreamingSttPanel extends HTMLElement {
     this._t = this._language.startsWith("it") ? IT : EN;
     const t = this._t;
     const root = this.shadowRoot;
+    this._closeFlows();
     root.replaceChildren();
     this._rows.clear();
 
@@ -454,6 +511,18 @@ class DeepgramStreamingSttPanel extends HTMLElement {
       this._act(refresh, () =>
         Promise.all([this._load(), this._loadModels(), this._loadAccount(true)]),
       ),
+    );
+
+    this._settingsButton = el(
+      "button",
+      {
+        class: "icon",
+        "aria-label": t.settings,
+        title: t.settings,
+        "aria-haspopup": "dialog",
+        onclick: () => this._openFlow("options"),
+      },
+      icon(SETTINGS_ICON),
     );
 
     this._error = el("p", { class: "warning", role: "alert", style: "margin:0", hidden: true });
@@ -495,7 +564,7 @@ class DeepgramStreamingSttPanel extends HTMLElement {
 
     root.append(
       el("style", {}, STYLE),
-      el("header", {}, this._menu, el("h1", {}, "Deepgram"), refresh),
+      el("header", {}, this._menu, el("h1", {}, "Deepgram"), refresh, this._settingsButton),
       el(
         "main",
         {},
@@ -595,6 +664,7 @@ class DeepgramStreamingSttPanel extends HTMLElement {
         this._tile(t.spoken, this._number(account.usage.tts_characters)),
       );
     }
+    const focused = this._project.contains(this.shadowRoot.activeElement);
     this._project.replaceChildren();
     if (tiles.length) {
       this._project.append(
@@ -610,10 +680,242 @@ class DeepgramStreamingSttPanel extends HTMLElement {
     if (account.missing.length) {
       this._project.append(
         el("p", { class: "soft" }, t.missing(account.missing.join(", "))),
-        el("a", { href: "/config/integrations/integration/deepgram_streaming_stt" }, t.changeKey),
+        el(
+          "button",
+          { style: "margin-top:12px", "aria-haspopup": "dialog", onclick: () => this._openFlow("config") },
+          t.changeKey,
+        ),
       );
     }
     if (account.failed) this._project.append(el("p", { class: "soft" }, t.accountFailed));
+    if (focused) (this._project.querySelector("button") ?? this._settingsButton).focus();
+  }
+
+  // Settings: the flows of Home Assistant, in a dialog of this page
+
+  _closeFlows() {
+    for (const close of [...this._flows]) close();
+  }
+
+  async _openFlow(kind) {
+    if (!this._entryId) return;
+    const t = this._t;
+    const { path, start } = FLOWS[kind];
+    const hass = this._hass;
+    let flowId;
+    let closed = false;
+    let form = {};
+    let confirmed = false;
+
+    const title = el("h2", { id: `${kind}-title` }, kind === "options" ? t.settings : t.changeKey);
+    const body = el("div", { class: "body" }, el("p", { class: "soft" }, t.loading));
+    const warning = el("p", { class: "warning", role: "alert", hidden: true });
+    const error = el("p", { class: "error", role: "alert", hidden: true });
+    const save = el("button", { class: "main", disabled: true }, t.save);
+    const cancel = el("button", { type: "button", onclick: () => dialog.close() }, t.cancel);
+    const dialog = el(
+      "dialog",
+      { class: "flow", "aria-labelledby": `${kind}-title` },
+      el(
+        "form",
+        { onsubmit: (event) => submit(event) },
+        title,
+        body,
+        el("div", { class: "row" }, cancel, save),
+      ),
+    );
+
+    const stop = () => {
+      if (closed) return;
+      closed = true;
+      this._flows.delete(stop);
+      dialog.close(); // gives the focus back
+      dialog.remove();
+      if (flowId) hass.callApi("DELETE", `${path}/${flowId}`).catch(() => {});
+    };
+    this._flows.add(stop);
+    dialog.addEventListener("close", stop);
+
+    const show = (node, text) => {
+      if (text === node.textContent) return;
+      node.textContent = text;
+      node.hidden = !text;
+      if (text) node.scrollIntoView({ block: "nearest" });
+    };
+    const askAgain = () => {
+      confirmed = false;
+      show(warning, this._modelWarning(form.model?.value()));
+      save.textContent = t.save;
+      save.classList.remove("danger");
+    };
+
+    let localize;
+    const text = (key, values) =>
+      localize(`component.${DOMAIN}.${kind}.${key}`, values) || "";
+
+    /** Show a step, or finish. */
+    const take = (step) => {
+      if (step.type === "form") {
+        flowId = step.flow_id;
+        form = this._form(step, text);
+        title.textContent = text(`step.${step.step_id}.title`) || title.textContent;
+        // Without the link to this same page
+        const about = text(`step.${step.step_id}.description`, { page: "" })
+          .replace(/\s*\[[^\]]*\]\([^)]*\)\.?/g, "");
+        body.replaceChildren(
+          ...(about ? [el("p", { class: "soft" }, about)] : []),
+          ...Object.values(form).map(({ node }) => node),
+          warning,
+          error,
+        );
+        if (kind === "options") {
+          body.append(
+            el(
+              "button",
+              { type: "button", style: "justify-self:start", onclick: () => this._openFlow("config") },
+              t.changeKey,
+            ),
+          );
+        }
+        askAgain();
+        const errors = step.errors ?? {};
+        showErrors(errors, (key) => text(`error.${key}`) || key);
+        save.disabled = false;
+        const [first] = Object.keys(errors).filter((name) => form[name]);
+        (form[first] ?? Object.values(form)[0])?.input.focus();
+        return;
+      }
+      flowId = undefined; // it has ended by itself
+      if (step.type === "abort" && !step.reason.endsWith("_successful")) {
+        body.replaceChildren(error);
+        show(error, text(`abort.${step.reason}`) || step.reason);
+        save.disabled = true;
+        return;
+      }
+      stop();
+      const message = step.type === "abort" ? text(`abort.${step.reason}`) : t.saved;
+      this.dispatchEvent(
+        new CustomEvent("hass-notification", { detail: { message }, bubbles: true, composed: true }),
+      );
+    };
+
+    const showErrors = (errors, name = (message) => message) => {
+      const others = [];
+      for (const { error: place } of Object.values(form)) show(place, "");
+      for (const [field, message] of Object.entries(errors)) {
+        if (form[field]) show(form[field].error, name(message));
+        else others.push(name(message));
+      }
+      show(error, others.join(" "));
+    };
+
+    const submit = async (event) => {
+      event.preventDefault();
+      if (save.disabled) return;
+      const answers = Object.fromEntries(
+        Object.entries(form).map(([name, { value }]) => [name, value()]),
+      );
+      const lost = this._lost(form, answers);
+      if (lost && !confirmed) {
+        confirmed = true;
+        show(warning, `${this._modelWarning(form.model?.value())} ${lost}`.trim());
+        save.textContent = t.saveAndDelete;
+        save.classList.add("danger");
+        return;
+      }
+      save.disabled = true;
+      const sent = hass.callApi("POST", `${path}/${flowId}`, answers);
+      // The key must not stay in the page
+      for (const { input } of Object.values(form)) if (input.type === "password") input.value = "";
+      try {
+        const step = await sent;
+        if (!closed) take(step);
+      } catch (err) {
+        if (closed) return;
+        save.disabled = false;
+        const errors = err?.body?.errors;
+        showErrors(errors && typeof errors === "object" ? errors : { base: t.actionError });
+      }
+    };
+    body.addEventListener("change", askAgain);
+
+    this.shadowRoot.append(dialog);
+    dialog.showModal();
+    try {
+      let step;
+      [localize, step] = await Promise.all([
+        hass.loadBackendTranslation(kind, DOMAIN),
+        hass.callApi("POST", path, start(this._entryId)),
+      ]);
+      flowId = step.flow_id;
+      if (closed) hass.callApi("DELETE", `${path}/${flowId}`).catch(() => {});
+      else take(step);
+    } catch (err) {
+      body.replaceChildren(error);
+      show(error, t.actionError);
+    }
+  }
+
+  /** What is deleted by saving these answers. */
+  _lost(form, answers) {
+    const goesOff = (name) => form[name]?.before === true && !answers[name];
+    if (goesOff("history")) return this._t.historyWarning;
+    return goesOff("save_audio") && form.history?.before ? this._t.audioWarning : "";
+  }
+
+  /** Make the fields of a step from its schema. */
+  _form(step, text) {
+    const fields = {};
+    for (const { name, required, default: before, selector = {} } of step.data_schema) {
+      const id = `field-${step.step_id}-${name}`;
+      const base = `step.${step.step_id}`;
+      const [[type, config] = ["text"]] = Object.entries(selector);
+      const about = text(`${base}.data_description.${name}`);
+      const attributes = { id, required, "aria-describedby": `${id}-about ${id}-error` };
+      let input;
+      let value = () => input.value;
+      if (type === "boolean") {
+        input = el("input", { ...attributes, required: false, type: "checkbox", role: "switch" });
+        input.checked = Boolean(before);
+        value = () => input.checked;
+      } else if (type === "select") {
+        const options = config.options.map((option) =>
+          typeof option === "string" ? { value: option, label: option } : option,
+        );
+        input = el(
+          "select",
+          attributes,
+          ...options.map((option) => el("option", { value: option.value }, option.label)),
+        );
+        input.value = before;
+      } else if (type === "number") {
+        const { min, max, step: by } = config;
+        input = el("input", { ...attributes, type: "number", inputmode: "decimal", min, max, step: by });
+        input.value = before ?? "";
+        value = () => input.valueAsNumber;
+      } else {
+        const secret = config?.type === "password";
+        input = el("input", {
+          ...attributes,
+          type: secret ? "password" : "text",
+          autocomplete: secret ? "new-password" : "off",
+        });
+        input.value = before ?? "";
+      }
+      const unit = config?.unit_of_measurement;
+      const label = text(`${base}.data.${name}`) || name;
+      const error = el("div", { id: `${id}-error`, class: "error small", role: "alert", hidden: true });
+      const node = el(
+        "div",
+        { class: type === "boolean" ? "field switch" : "field" },
+        el("label", { for: id }, unit ? `${label} (${unit})` : label),
+        input,
+        about ? el("div", { id: `${id}-about`, class: "soft small" }, about) : null,
+        error,
+      );
+      fields[name] = { node, input, value, before, error };
+    }
+    return fields;
   }
 
   _drawModels() {
@@ -630,12 +932,17 @@ class DeepgramStreamingSttPanel extends HTMLElement {
     this._drawModelNote();
   }
 
+  _modelWarning(name) {
+    const lost = this._models?.find(({ model }) => model === name)?.lost ?? [];
+    return lost.length ? this._t.modelWarning(lost.join(", ")) : "";
+  }
+
   _drawModelNote(text = "") {
     const { value } = this._select;
-    const lost = this._models?.find(({ model }) => model === value)?.lost ?? [];
+    const warning = this._modelWarning(value);
     this._use.disabled = value === this._settings?.model;
-    this._modelNote.className = lost.length ? "warning" : "soft";
-    this._modelNote.textContent = lost.length ? this._t.modelWarning(lost.join(", ")) : text;
+    this._modelNote.className = warning ? "warning" : "soft";
+    this._modelNote.textContent = warning || text;
     this._modelNote.hidden = !this._modelNote.textContent;
   }
 

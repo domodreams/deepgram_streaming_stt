@@ -13,11 +13,15 @@ import pytest
 
 pytest.importorskip("pytest_homeassistant_custom_component")
 
+from homeassistant import config_entries
 from homeassistant.components import stt
+from homeassistant.components.config import config_entries as config_views
 from homeassistant.components.frontend import DATA_PANELS
+from homeassistant.core import callback
 from homeassistant.setup import async_setup_component
 from pytest_homeassistant_custom_component.common import MockConfigEntry
 from test_integration import (  # noqa: F401 - fixtures
+    AUTH_URL,
     DOMAIN,
     ENTITY,
     METADATA,
@@ -256,6 +260,71 @@ async def test_history_off_deletes_everything(hass, entry, ask, hass_storage):  
     entry.runtime_data.async_add(client.Record(), client.Options("nova-3", "it"))
     result = (await ask("list"))["result"]
     assert (result["turns"], result["settings"]["history"]) == ([], False)
+
+
+async def test_the_page_stays_during_a_reload(hass, entry, aioclient_mock):  # noqa: F811
+    seen = []
+
+    @callback
+    def look(_):
+        panel = hass.data[DATA_PANELS].get(PAGE)
+        seen.append(panel and panel.to_response()["title"])
+
+    hass.bus.async_listen("panels_updated", look)
+    await set_options(hass, entry, price_live=0.5)
+    await set_options(hass, entry, sidebar=False)
+    await set_options(hass, entry, sidebar=True)
+    assert seen == ["Deepgram", None, "Deepgram"]
+
+    disabled = config_entries.ConfigEntryDisabler.USER
+    await hass.config_entries.async_set_disabled_by(entry.entry_id, disabled)
+    assert PAGE not in hass.data[DATA_PANELS]
+    await hass.config_entries.async_set_disabled_by(entry.entry_id, None)
+    assert PAGE in hass.data[DATA_PANELS]
+    await hass.config_entries.async_set_disabled_by(entry.entry_id, disabled)
+    await hass.config_entries.async_remove(entry.entry_id)
+    assert PAGE not in hass.data[DATA_PANELS]
+
+
+async def test_the_flows_as_the_page_uses_them(
+    hass, entry, hass_client, hass_ws_client, aioclient_mock  # noqa: F811
+):
+    config_views.async_setup(hass)  # the whole component needs more packages
+    client = await hass_client()
+    page = await hass_ws_client(hass)
+    await page.send_json_auto_id({"type": f"{DOMAIN}/list"})
+    entry_id = (await page.receive_json())["result"]["entry_id"]
+    assert entry_id == entry.entry_id
+
+    async def post(path, data):
+        response = await client.post(f"/api/config/config_entries/{path}", json=data)
+        return response.status, await response.json()
+
+    _, form = await post("options/flow", {"handler": entry_id})
+    fields = {field["name"]: field for field in form["data_schema"]}
+    kinds = {name: next(iter(field["selector"])) for name, field in fields.items()}
+    assert set(kinds.values()) == {"boolean", "number", "select"}
+    assert fields["history"]["default"] is True
+    answers = {name: field["default"] for name, field in fields.items()}
+    path = f"options/flow/{form['flow_id']}"
+    status, body = await post(path, answers | {"price_live": -1})
+    assert status == 400 and "price_live" in body["errors"]
+    status, done = await post(path, answers | {"sidebar": False})
+    await settle(hass)
+    assert (status, done["type"]) == (200, "create_entry")
+    assert hass.data[DATA_PANELS][PAGE].to_response()["title"] is None
+
+    aioclient_mock.get(AUTH_URL, status=401)
+    _, form = await post("flow", {"handler": DOMAIN, "entry_id": entry_id})
+    assert (form["step_id"], form["data_schema"][0]["selector"]["text"]["type"]) == (
+        "reconfigure",
+        "password",
+    )
+    _, form = await post(f"flow/{form['flow_id']}", {"api_key": "bad"})
+    assert form["errors"] == {"base": "invalid_auth"}
+    response = await client.delete(f"/api/config/config_entries/flow/{form['flow_id']}")
+    assert response.status == 200
+    assert not hass.config_entries.flow.async_progress()
 
 
 async def test_remove_deletes_everything(hass, entry, hass_storage):  # noqa: F811

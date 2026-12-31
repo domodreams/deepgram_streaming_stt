@@ -95,6 +95,8 @@ The *Deepgram* page, in the sidebar, is for administrators only. It shows:
 
 The monthly totals are kept for 24 months, also when their commands are no longer in the list.
 
+The gear button opens the options of the integration and lets you change the API key.
+
 You can also open it from the *Deepgram Streaming* device of the integration, or from the options. If you
 take the page out of the sidebar, it stays at `/deepgram-streaming-stt`: add that to the address
 of your Home Assistant, or use it as the navigation path of a dashboard button.
@@ -125,7 +127,8 @@ use of it, for example text-to-speech.
 - The text is made of all the final pieces Deepgram sends.
 - If the live connection fails, the same audio is sent again as a recording.
 - If Deepgram rejects the key, Home Assistant asks for a new one. To change a key that works:
-  *Settings > Devices & services > Deepgram Streaming STT*, three-dot menu of the entry, *Reconfigure*.
+  *Settings > Devices & services > Deepgram Streaming STT*, three-dot menu of the entry, *Reconfigure*, or the
+  gear button of the page.
 
 ## Privacy
 

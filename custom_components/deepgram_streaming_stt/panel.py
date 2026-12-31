@@ -74,13 +74,14 @@ async def async_add_panel(hass: HomeAssistant, entry: ConfigEntry) -> None:
             }
         },
         require_admin=True,
+        update=True,  # it is still there after a reload
     )
 
 
 @callback
 def async_remove_panel(hass: HomeAssistant) -> None:
     """Remove the page."""
-    frontend.async_remove_panel(hass, PANEL_URL)
+    frontend.async_remove_panel(hass, PANEL_URL, warn_if_unknown=False)
 
 
 @callback
@@ -113,6 +114,7 @@ def ws_list(
         connection.send_result(
             msg["id"],
             {
+                "entry_id": entry.entry_id,
                 "turns": history.turns,
                 "totals": history.totals,
                 "settings": {name: settings[name] for name in names},

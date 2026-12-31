@@ -41,11 +41,14 @@ async def async_unload_entry(hass: HomeAssistant, entry: ConfigEntry) -> bool:
     """Unload a config entry."""
     if not await hass.config_entries.async_unload_platforms(entry, PLATFORMS):
         return False
-    async_remove_panel(hass)
+    if entry.disabled_by:
+        async_remove_panel(hass)
+    # Otherwise it stays: without it, a reload would send away who is looking at it
     await entry.runtime_data.async_close()
     return True
 
 
 async def async_remove_entry(hass: HomeAssistant, entry: ConfigEntry) -> None:
-    """Delete the history together with the config entry."""
+    """Delete the page and the history together with the config entry."""
+    async_remove_panel(hass)
     await async_erase(hass)
