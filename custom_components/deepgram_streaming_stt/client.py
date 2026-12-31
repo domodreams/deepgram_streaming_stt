@@ -27,7 +27,7 @@ _LOGGER = logging.getLogger(__name__)
 LIVE_URL = "wss://api.deepgram.com/v1/listen"
 RECORDED_URL = "https://api.deepgram.com/v1/listen"
 AUTH_URL = "https://api.deepgram.com/v1/auth/token"
-USER_AGENT = "deepgram_streaming_stt/0.2.0"
+USER_AGENT = "deepgram_streaming_stt/0.2.1"
 
 SAMPLE_RATE = 16000
 BYTES_PER_SECOND = SAMPLE_RATE * 2
