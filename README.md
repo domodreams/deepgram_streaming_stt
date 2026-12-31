@@ -84,6 +84,10 @@ warns you before the change, and names the assistants.
 
 ## The page
 
+![The Deepgram page, with this month's figures, the model and the list of commands](https://raw.githubusercontent.com/domodreams/deepgram_streaming_stt/main/images/page.png)
+
+*The commands and the figures in the picture are made up.*
+
 The *Deepgram* page, in the sidebar, is for administrators only. It shows:
 
 - this month: commands, minutes, cost, failures and the median wait from the end of the audio to the
