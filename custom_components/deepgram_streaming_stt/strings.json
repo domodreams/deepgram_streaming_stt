@@ -1,0 +1,53 @@
+{
+  "title": "Deepgram Streaming STT",
+  "config": {
+    "step": {
+      "user": {
+        "title": "Connect to Deepgram",
+        "description": "Enter your Deepgram API key. What you say to Assist is sent to Deepgram while you speak.",
+        "data": {
+          "api_key": "API key",
+          "model": "Model"
+        }
+      },
+      "reuse": {
+        "title": "Connect to Deepgram",
+        "description": "Deepgram Speech-to-Text is already set up here. Leave the API key empty to copy the one it uses now, or enter another. What you say to Assist is sent to Deepgram while you speak.",
+        "data": {
+          "api_key": "API key (optional)",
+          "model": "Model"
+        }
+      },
+      "reauth_confirm": {
+        "title": "Reconnect to Deepgram",
+        "description": "Deepgram rejected the API key. Enter a new one.",
+        "data": {
+          "api_key": "API key"
+        }
+      }
+    },
+    "error": {
+      "key_missing": "Enter an API key.",
+      "invalid_auth": "Deepgram rejected the API key.",
+      "cannot_connect": "Could not reach Deepgram. Check the network and try again.",
+      "unknown": "Unexpected error. Check the Home Assistant logs."
+    },
+    "abort": {
+      "reauth_successful": "The new API key is in use."
+    }
+  },
+  "options": {
+    "step": {
+      "init": {
+        "title": "Transcription options",
+        "description": "They apply to everything you say to Assist.",
+        "data": {
+          "model": "Model",
+          "smart_format": "Smart formatting",
+          "punctuate": "Punctuation",
+          "numerals": "Numbers as digits"
+        }
+      }
+    }
+  }
+}

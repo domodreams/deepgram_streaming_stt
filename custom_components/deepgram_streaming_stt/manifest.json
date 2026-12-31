@@ -1,0 +1,18 @@
+{
+  "domain": "deepgram_streaming_stt",
+  "name": "Deepgram Streaming STT",
+  "codeowners": [
+    "@manuxio"
+  ],
+  "config_flow": true,
+  "dependencies": [
+    "stt"
+  ],
+  "documentation": "https://github.com/domodreams/deepgram_streaming_stt",
+  "integration_type": "service",
+  "iot_class": "cloud_push",
+  "issue_tracker": "https://github.com/domodreams/deepgram_streaming_stt/issues",
+  "requirements": [],
+  "single_config_entry": true,
+  "version": "0.1.0"
+}

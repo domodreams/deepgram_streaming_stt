@@ -1,0 +1,53 @@
+{
+  "title": "Deepgram Streaming STT",
+  "config": {
+    "step": {
+      "user": {
+        "title": "Collegamento a Deepgram",
+        "description": "Inserisci la tua chiave API di Deepgram. Quello che dici ad Assist viene inviato a Deepgram mentre parli.",
+        "data": {
+          "api_key": "Chiave API",
+          "model": "Modello"
+        }
+      },
+      "reuse": {
+        "title": "Collegamento a Deepgram",
+        "description": "Deepgram Speech-to-Text è già configurato qui. Lascia vuota la chiave API per copiare quella che usa ora, oppure inseriscine un'altra. Quello che dici ad Assist viene inviato a Deepgram mentre parli.",
+        "data": {
+          "api_key": "Chiave API (facoltativa)",
+          "model": "Modello"
+        }
+      },
+      "reauth_confirm": {
+        "title": "Nuovo collegamento a Deepgram",
+        "description": "Deepgram ha rifiutato la chiave API. Inseriscine una nuova.",
+        "data": {
+          "api_key": "Chiave API"
+        }
+      }
+    },
+    "error": {
+      "key_missing": "Inserisci una chiave API.",
+      "invalid_auth": "Deepgram ha rifiutato la chiave API.",
+      "cannot_connect": "Impossibile raggiungere Deepgram. Controlla la rete e riprova.",
+      "unknown": "Errore imprevisto. Controlla i log di Home Assistant."
+    },
+    "abort": {
+      "reauth_successful": "La nuova chiave API è in uso."
+    }
+  },
+  "options": {
+    "step": {
+      "init": {
+        "title": "Opzioni di trascrizione",
+        "description": "Valgono per tutto quello che dici ad Assist.",
+        "data": {
+          "model": "Modello",
+          "smart_format": "Formattazione intelligente",
+          "punctuate": "Punteggiatura",
+          "numerals": "Numeri in cifre"
+        }
+      }
+    }
+  }
+}
