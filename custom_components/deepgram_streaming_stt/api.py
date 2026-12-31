@@ -127,8 +127,11 @@ class DeepgramAccount:
         """Return the USD charged for a request; None if not known (yet)."""
         data = await self._get_of_project(REQUESTS, f"requests/{request_id}")
         try:
-            return _number(data["request"]["response"]["details"]["usd"])
-        except (KeyError, TypeError):
+            # The documentation puts it inside "request", the real answer does not;
+            # for a request it does not know, or not yet, Deepgram answers null
+            request = data.get("request", data)
+            return _number(request["response"]["details"]["usd"])
+        except (KeyError, TypeError, AttributeError):
             return None
 
     async def async_figures(self, refresh: bool = False) -> dict[str, Any]:

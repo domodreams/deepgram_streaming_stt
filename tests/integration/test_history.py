@@ -98,7 +98,25 @@ def allow_costs(aioclient_mock, **answer):
 
 
 def cost(usd):
-    return {"json": {"request": {"response": {"details": {"usd": usd, "duration": 6}}}}}
+    return {"json": {"response": {"details": {"usd": usd, "duration": 6}}}}
+
+
+@pytest.mark.parametrize(
+    ("answer", "usd"),
+    [
+        (cost(0.5)["json"], 0.5),  # what Deepgram sends
+        ({"request": cost(0.5)["json"]}, 0.5),  # what it documents
+        (None, None),  # a request it does not know, or not yet
+        ({"request": None}, None),
+    ],
+)
+async def test_answer_with_the_cost(hass, aioclient_mock, answer, usd):
+    from custom_components.deepgram_streaming_stt import api
+
+    aioclient_mock.clear_requests()
+    aioclient_mock.get(f"{api.API_URL}/projects", json={"projects": [{"project_id": "p1"}]})
+    aioclient_mock.get(f"{api.API_URL}/projects/p1/requests/r1", text=json.dumps(answer))
+    assert await api.DeepgramAccount(hass, "k").async_cost("r1") == usd
 
 
 def folder(hass):
