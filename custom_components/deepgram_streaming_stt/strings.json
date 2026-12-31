@@ -40,12 +40,24 @@
     "step": {
       "init": {
         "title": "Transcription options",
-        "description": "They apply to everything you say to Assist.",
+        "description": "The model and the first three options apply to everything you say to Assist.",
         "data": {
           "model": "Model",
           "smart_format": "Smart formatting",
           "punctuate": "Punctuation",
-          "numerals": "Numbers as digits"
+          "numerals": "Numbers as digits",
+          "history": "Keep the history",
+          "save_audio": "Save the audio",
+          "sidebar": "Show the page in the sidebar",
+          "price_live": "Price of live audio",
+          "price_recorded": "Price of recordings"
+        },
+        "data_description": {
+          "history": "The texts and figures of the last 200 commands, in Home Assistant. Turning this off deletes what was saved, audio included.",
+          "save_audio": "Records the voices of the house on the disk of Home Assistant: the last 50 commands. Needs the history. Turning this off deletes the saved audio.",
+          "sidebar": "When off, the page stays at /deepgram-streaming-stt.",
+          "price_live": "For the estimate of the costs. The default is the list price of Nova-3 with one language; yours may differ.",
+          "price_recorded": "As above, for commands sent again as a recording."
         }
       }
     }

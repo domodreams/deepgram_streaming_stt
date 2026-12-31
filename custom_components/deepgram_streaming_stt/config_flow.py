@@ -3,7 +3,7 @@
 from __future__ import annotations
 
 import logging
-from collections.abc import Mapping
+from collections.abc import Iterable, Mapping
 from typing import Any
 
 import voluptuous as vol
@@ -18,6 +18,9 @@ from homeassistant.core import callback
 from homeassistant.helpers.aiohttp_client import async_get_clientsession
 from homeassistant.helpers.selector import (
     BooleanSelector,
+    NumberSelector,
+    NumberSelectorConfig,
+    NumberSelectorMode,
     SelectOptionDict,
     SelectSelector,
     SelectSelectorConfig,
@@ -27,26 +30,38 @@ from homeassistant.helpers.selector import (
     TextSelectorType,
 )
 
+from .api import async_get_models
 from .client import DeepgramAuthError, DeepgramError, async_validate_key
 from .const import (
     CONF_MODEL,
-    DEFAULT_FORMAT,
     DEFAULT_MODEL,
+    DEFAULT_PRICES,
+    DEFAULT_SWITCHES,
     DOMAIN,
     MODELS,
     NAME,
     OTHER_DOMAIN,
+    get_settings,
+    model_options,
 )
 
 _LOGGER = logging.getLogger(__name__)
 
 KEY_SELECTOR = TextSelector(TextSelectorConfig(type=TextSelectorType.PASSWORD))
-MODEL_SELECTOR = SelectSelector(
-    SelectSelectorConfig(
-        options=[SelectOptionDict(value=m, label=m.capitalize()) for m in MODELS],
-        mode=SelectSelectorMode.DROPDOWN,
+PRICE_SELECTOR = NumberSelector(
+    NumberSelectorConfig(
+        min=0, step="any", unit_of_measurement="USD/min", mode=NumberSelectorMode.BOX
     )
 )
+
+
+def _model_selector(models: Iterable[str]) -> SelectSelector:
+    return SelectSelector(
+        SelectSelectorConfig(
+            options=[SelectOptionDict(value=m, label=m.capitalize()) for m in models],
+            mode=SelectSelectorMode.DROPDOWN,
+        )
+    )
 
 
 class DeepgramStreamConfigFlow(ConfigFlow, domain=DOMAIN):
@@ -112,7 +127,7 @@ class DeepgramStreamConfigFlow(ConfigFlow, domain=DOMAIN):
             data_schema=vol.Schema(
                 {
                     key_field(CONF_API_KEY): KEY_SELECTOR,
-                    vol.Required(CONF_MODEL, default=model): MODEL_SELECTOR,
+                    vol.Required(CONF_MODEL, default=model): _model_selector(MODELS),
                 }
             ),
             errors=errors,
@@ -150,19 +165,26 @@ class DeepgramStreamConfigFlow(ConfigFlow, domain=DOMAIN):
 
 
 class DeepgramStreamOptionsFlow(OptionsFlowWithReload):
-    """Model and formatting."""
+    """Model, formatting, history and prices."""
+
+    _models: dict[str, list[str]]
 
     async def async_step_init(
         self, user_input: dict[str, Any] | None = None
     ) -> ConfigFlowResult:
         """Show or save the options."""
         if user_input is not None:
-            return self.async_create_entry(data=user_input)
-        now = {**self.config_entry.data, **self.config_entry.options}
-        model = now.get(CONF_MODEL, DEFAULT_MODEL)
-        fields: dict[Any, Any] = {
-            vol.Required(CONF_MODEL, default=model): MODEL_SELECTOR
+            chosen = model_options(user_input[CONF_MODEL], self._models)
+            return self.async_create_entry(data=user_input | chosen)
+        self._models = await async_get_models(self.hass, self.config_entry)
+        selectors = {
+            CONF_MODEL: _model_selector(self._models),
+            **dict.fromkeys(DEFAULT_SWITCHES, BooleanSelector()),
+            **dict.fromkeys(DEFAULT_PRICES, PRICE_SELECTOR),
         }
-        for name, default in DEFAULT_FORMAT.items():
-            fields[vol.Required(name, default=now.get(name, default))] = BooleanSelector()
+        now = get_settings(self.config_entry)
+        fields = {
+            vol.Required(name, default=now[name]): selector
+            for name, selector in selectors.items()
+        }
         return self.async_show_form(step_id="init", data_schema=vol.Schema(fields))

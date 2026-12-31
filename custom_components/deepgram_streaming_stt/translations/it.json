@@ -40,12 +40,24 @@
     "step": {
       "init": {
         "title": "Opzioni di trascrizione",
-        "description": "Valgono per tutto quello che dici ad Assist.",
+        "description": "Il modello e le prime tre opzioni valgono per tutto quello che dici ad Assist.",
         "data": {
           "model": "Modello",
           "smart_format": "Formattazione intelligente",
           "punctuate": "Punteggiatura",
-          "numerals": "Numeri in cifre"
+          "numerals": "Numeri in cifre",
+          "history": "Conserva la cronologia",
+          "save_audio": "Salva l'audio",
+          "sidebar": "Mostra la pagina nella barra laterale",
+          "price_live": "Prezzo dell'audio dal vivo",
+          "price_recorded": "Prezzo delle registrazioni"
+        },
+        "data_description": {
+          "history": "Testi e dati degli ultimi 200 comandi, in Home Assistant. Se la disattivi, quello che era salvato viene cancellato, audio compreso.",
+          "save_audio": "Registra le voci di casa sul disco di Home Assistant: gli ultimi 50 comandi. Serve la cronologia. Se la disattivi, l'audio salvato viene cancellato.",
+          "sidebar": "Se disattivata, la pagina resta all'indirizzo /deepgram-streaming-stt.",
+          "price_live": "Per la stima dei costi. Il valore iniziale è il prezzo di listino di Nova-3 con una sola lingua; il tuo può essere diverso.",
+          "price_recorded": "Come sopra, per i comandi inviati di nuovo come registrazione."
         }
       }
     }

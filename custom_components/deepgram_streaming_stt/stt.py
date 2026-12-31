@@ -29,16 +29,14 @@ from .client import (
     DeepgramClient,
     DeepgramError,
     Options,
+    Record,
     Transcript,
 )
 from .const import (
     CONF_MODEL,
-    CONF_NUMERALS,
-    CONF_PUNCTUATE,
-    CONF_SMART_FORMAT,
     DEFAULT_FORMAT,
-    DEFAULT_MODEL,
-    SUPPORTED_LANGUAGES,
+    get_languages,
+    get_settings,
 )
 
 try:
@@ -70,15 +68,13 @@ class DeepgramStreamEntity(SpeechToTextEntity):
     def __init__(self, entry: ConfigEntry) -> None:
         """Initialize the entity."""
         self._entry = entry
-        self._settings = {**entry.data, **entry.options}
-        self._model = self._settings.get(CONF_MODEL, DEFAULT_MODEL)
         self._last: Transcript | None = None
         self._attr_unique_id = f"{entry.entry_id}_stt"
 
     @property
     def supported_languages(self) -> list[str]:
         """Return the languages of the chosen model."""
-        return list(SUPPORTED_LANGUAGES[self._model])
+        return get_languages(get_settings(self._entry))
 
     @property
     def supported_formats(self) -> list[AudioFormats]:
@@ -145,16 +141,17 @@ class DeepgramStreamEntity(SpeechToTextEntity):
         client = DeepgramClient(
             async_get_clientsession(self.hass), self._entry.data[CONF_API_KEY]
         )
+        # Read at each turn: the page changes the model without a reload
+        settings = get_settings(self._entry)
         options = Options(
-            model=self._model,
+            model=settings[CONF_MODEL],
             language=metadata.language,
-            smart_format=self._settings.get(CONF_SMART_FORMAT, DEFAULT_FORMAT[CONF_SMART_FORMAT]),
-            punctuate=self._settings.get(CONF_PUNCTUATE, DEFAULT_FORMAT[CONF_PUNCTUATE]),
-            numerals=self._settings.get(CONF_NUMERALS, DEFAULT_FORMAT[CONF_NUMERALS]),
+            **{name: settings[name] for name in DEFAULT_FORMAT},
         )
+        record = Record()
         final = SpeechResult(None, SpeechResultState.ERROR)
         try:
-            async with aclosing(client.transcribe(stream, options)) as results:
+            async with aclosing(client.transcribe(stream, options, record)) as results:
                 async for result in results:
                     if isinstance(result, Transcript):
                         self._last = result
@@ -166,5 +163,14 @@ class DeepgramStreamEntity(SpeechToTextEntity):
             self._entry.async_start_reauth(self.hass)
         except DeepgramError as err:
             _LOGGER.error("Transcription failed: %s", err)
+        except Exception:
+            self._keep(record, options)
+            raise
+        self._keep(record, options)
         self.async_write_ha_state()
         yield final
+
+    def _keep(self, record: Record, options: Options) -> None:
+        """Give the turn to the history, which is not there during a reload."""
+        if history := getattr(self._entry, "runtime_data", None):
+            history.async_add(record, options)

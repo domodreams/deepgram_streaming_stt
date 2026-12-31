@@ -1,12 +1,18 @@
 {
   "domain": "deepgram_streaming_stt",
   "name": "Deepgram Streaming STT",
+  "after_dependencies": [
+    "assist_pipeline"
+  ],
   "codeowners": [
     "@manuxio"
   ],
   "config_flow": true,
   "dependencies": [
-    "stt"
+    "frontend",
+    "http",
+    "stt",
+    "websocket_api"
   ],
   "documentation": "https://github.com/domodreams/deepgram_streaming_stt",
   "integration_type": "service",
@@ -14,5 +20,5 @@
   "issue_tracker": "https://github.com/domodreams/deepgram_streaming_stt/issues",
   "requirements": [],
   "single_config_entry": true,
-  "version": "0.1.0"
+  "version": "0.2.0"
 }

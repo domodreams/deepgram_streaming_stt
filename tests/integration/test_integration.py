@@ -19,11 +19,12 @@ from aiohttp import web
 from homeassistant import config_entries
 from homeassistant.components import stt
 from homeassistant.data_entry_flow import FlowResultType
-from pytest_homeassistant_custom_component.common import MockConfigEntry
+from pytest_homeassistant_custom_component.common import MockConfigEntry, mock_component
 
 DOMAIN = "deepgram_streaming_stt"
 ENTITY = "stt.deepgram_streaming"
 AUTH_URL = "https://api.deepgram.com/v1/auth/token"
+MODELS_URL = "https://api.deepgram.com/v1/models"
 METADATA = stt.SpeechMetadata(
     language="it",
     format=stt.AudioFormats.WAV,
@@ -40,6 +41,12 @@ def _custom(enable_custom_integrations, monkeypatch):
     # The test package ships its own empty `custom_components`; add ours to it.
     ours = str(Path(__file__).parents[2] / "custom_components")
     monkeypatch.setattr(custom_components, "__path__", [ours])
+
+
+@pytest.fixture(autouse=True)
+def _frontend(hass):
+    """The frontend needs a package of 50 MB; its list of panels works without."""
+    mock_component(hass, "frontend")
 
 
 async def start_flow(hass):
@@ -124,7 +131,8 @@ async def entry(hass):
     return entry
 
 
-async def test_options(hass, entry):
+async def test_options(hass, entry, aioclient_mock):
+    aioclient_mock.get(MODELS_URL, status=503)
     entity = stt.async_get_speech_to_text_entity(hass, ENTITY)
     assert entity.unique_id == f"{entry.entry_id}_stt"
     if hasattr(stt, "DEFAULT_AUDIO_PROCESSING"):  # not in older Home Assistant
@@ -137,6 +145,11 @@ async def test_options(hass, entry):
         "smart_format": False,
         "punctuate": False,
         "numerals": True,
+        "history": True,
+        "save_audio": False,
+        "sidebar": True,
+        "price_live": 0.0077,
+        "price_recorded": 0.0043,
     }
     options = {"model": "nova-2", "smart_format": True, "punctuate": False, "numerals": True}
     done = await hass.config_entries.options.async_configure(form["flow_id"], options)
@@ -196,6 +209,10 @@ async def deepgram(hass, entry, monkeypatch):
     site = web.TCPSite(runner, "127.0.0.1", 0)
     await site.start()
     port = site._server.sockets[0].getsockname()[1]
+    # The costs are asked here too, and not found
+    monkeypatch.setattr(
+        "custom_components.deepgram_streaming_stt.api.API_URL", f"http://127.0.0.1:{port}/v1"
+    )
     module = __import__("custom_components.deepgram_streaming_stt.stt", fromlist=["stt"])
     monkeypatch.setattr(
         module,

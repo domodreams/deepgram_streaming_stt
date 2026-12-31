@@ -49,14 +49,60 @@ Home Assistant.
 
 | Option | Default | Notes |
 |---|---|---|
-| Model | Nova-3 | Nova-3 or Nova-2 |
+| Model | Nova-3 | See [Models](#models) |
 | Smart formatting | off | Turns a pause into a full stop |
 | Punctuation | off | Turns a pause into a full stop |
 | Numbers as digits | on | "twenty one" becomes "21" |
+| Keep the history | on | Texts and figures of the last 200 commands. Turning it off deletes what was saved, audio included |
+| Save the audio | off | Records the voices of the house on the disk of Home Assistant, for the last 50 commands. Turning it off deletes the saved audio |
+| Show the page in the sidebar | on | See [The page](#the-page) |
+| Price of live audio | 0.0077 | USD per minute, for the estimate of the costs |
+| Price of recordings | 0.0043 | USD per minute, for commands sent again as a recording |
 
 With a full stop in the middle ("living room. To 21 degrees") Home Assistant may not recognize the
 command. This is why the first two are off. Turn them on if your conversation agent copes with
 punctuation, as language models do.
+
+### Models
+
+Nova-3 and Nova-2 are always there. The others come from Deepgram's public list: those of the same two
+families that do both live audio and recordings, for example Nova-3-medical. Many of them have only a
+few languages. An assistant whose language the model lacks loses this speech-to-text engine; the page
+warns you before the change, and names the assistants.
+
+## The page
+
+The *Deepgram* page, in the sidebar, is for administrators only. It shows:
+
+- this month: commands, minutes, cost, failures and the median wait from the end of the audio to the
+  text (of the commands still in the list);
+- the choice of the model, which applies from the next command;
+- the last 200 commands, with what was sent, what came back, how sure Deepgram was of each word, and
+  the recording if you save the audio. *Only problems* leaves the commands that failed, are empty,
+  were sent again as a recording, or have a low confidence.
+
+The monthly totals are kept for 24 months, also when their commands are no longer in the list.
+
+If you take the page out of the sidebar, it stays at `/deepgram-streaming-stt`: add that to the address
+of your Home Assistant, or use it as the navigation path of a dashboard button.
+
+### Costs
+
+Deepgram charges for the length of the audio. Each command gets an estimate: the seconds sent, at the
+prices in the options. The default prices are Deepgram's regular list prices of Nova-3 with one
+language. Yours may differ with the model, the plan or a promotion. When the live connection breaks
+and the recording is sent, both are counted, because both can be charged.
+
+With these permissions on the API key, the page shows Deepgram's own figures:
+
+| Permission | What it adds |
+|---|---|
+| `usage:read` | The real cost of each command, which replaces the estimate, and the use of the project this month |
+| `billing:read` | The balance and what the project spent this month |
+
+Without them the page says which one is missing, and everything else works. After changing the
+permissions of the key, press the refresh button on the page. The figures of the project include every
+use of it, for example text-to-speech.
 
 ## How it behaves
 
@@ -69,8 +115,19 @@ punctuation, as language models do.
 
 ## Privacy
 
-What you say to Assist is sent to Deepgram, in the cloud. This integration does not save the audio and
-never logs the text or the key.
+What you say to Assist is sent to Deepgram, in the cloud. The text and the key are never logged.
+
+On the disk of Home Assistant:
+
+- The text of the last 200 commands is saved by default, in `.storage`.
+- The audio is not saved unless you turn it on. Then the last 50 commands, up to 60 seconds each, are in
+  `deepgram_streaming_stt/audio` in the configuration folder. They are never reachable without an
+  administrator's login.
+- Both are part of the Home Assistant backups.
+
+To delete: *Clear* on the page deletes commands, totals and audio; each command can also be deleted by
+itself (the totals stay). Turning off the option deletes what it had saved, and removing the integration
+deletes everything. Backups made before keep their copy.
 
 ## Troubleshooting
 
