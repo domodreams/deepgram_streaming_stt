@@ -62,7 +62,7 @@ async def async_add_panel(hass: HomeAssistant, entry: ConfigEntry) -> None:
         hass,
         component_name="custom",
         sidebar_title="Deepgram" if get_settings(entry)[CONF_SIDEBAR] else None,
-        sidebar_icon="mdi:text-to-speech",
+        sidebar_icon="mdi:waveform",
         frontend_url_path=PANEL_URL,
         config={
             "_panel_custom": {

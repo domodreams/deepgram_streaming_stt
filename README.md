@@ -1,7 +1,7 @@
 # Deepgram Streaming STT for Home Assistant
 
 [![Validate](https://github.com/domodreams/deepgram_streaming_stt/actions/workflows/validate.yml/badge.svg)](https://github.com/domodreams/deepgram_streaming_stt/actions/workflows/validate.yml)
-[![HACS custom](https://img.shields.io/badge/HACS-Custom-41BDF5.svg)](https://hacs.xyz)
+[![Marketplace or HACS: custom repository](https://img.shields.io/badge/Marketplace%20%2F%20HACS-custom%20repository-41BDF5.svg)](#installation)
 
 Speech-to-text for Home Assistant Assist with [Deepgram](https://deepgram.com). The audio is sent to
 Deepgram while you speak, not uploaded at the end, so the text is ready shortly after your last word.
@@ -23,12 +23,24 @@ Your figures depend on your connection.
 
 ## Installation
 
-### HACS
+This button opens the repository in the Marketplace, or in HACS before Home Assistant 2026.11:
 
-[![Open in HACS](https://my.home-assistant.io/badges/hacs_repository.svg)](https://my.home-assistant.io/redirect/hacs_repository/?owner=domodreams&repository=deepgram_streaming_stt&category=integration)
+[![Open the repository in the Marketplace or in HACS](https://my.home-assistant.io/badges/hacs_repository.svg)](https://my.home-assistant.io/redirect/hacs_repository/?owner=domodreams&repository=deepgram_streaming_stt&category=integration)
 
-1. Use the button above. Or, in HACS, open the menu at the top right, choose *Custom repositories*,
-   and add `https://github.com/domodreams/deepgram_streaming_stt` with type *Integration*.
+### Home Assistant 2026.11 or later: Marketplace
+
+HACS is now part of Home Assistant, as the
+[Marketplace](https://www.home-assistant.io/integrations/marketplace/).
+
+1. Go to *Settings > Marketplace* and select *Add from link*, in the upper-right corner. If Home
+   Assistant asks you to connect GitHub, do it: repositories added from a link need it.
+2. Under *GitHub link*, paste `https://github.com/domodreams/deepgram_streaming_stt` and select *Add*.
+3. Open *Deepgram Streaming STT* in the list and select *Install*. Restart only if Home Assistant asks.
+
+### Home Assistant 2025.8 to 2026.10: HACS
+
+1. In [HACS](https://hacs.xyz), open the menu at the top right, choose *Custom repositories*, and add
+   `https://github.com/domodreams/deepgram_streaming_stt` with type *Integration*.
 2. Download *Deepgram Streaming STT* and restart Home Assistant.
 
 ### Manual
@@ -121,8 +133,8 @@ On the disk of Home Assistant:
 
 - The text of the last 200 commands is saved by default, in `.storage`.
 - The audio is not saved unless you turn it on. Then the last 50 commands, up to 60 seconds each, are in
-  `deepgram_streaming_stt/audio` in the configuration folder. They are never reachable without an
-  administrator's login.
+  `deepgram_streaming_stt/audio` in the configuration folder. In Home Assistant
+  only administrators can play them; who can read that folder can open them too.
 - Both are part of the Home Assistant backups.
 
 To delete: *Clear* on the page deletes commands, totals and audio; each command can also be deleted by
