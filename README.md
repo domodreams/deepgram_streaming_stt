@@ -123,7 +123,8 @@ use of it, for example text-to-speech.
   not help.
 - The text is made of all the final pieces Deepgram sends.
 - If the live connection fails, the same audio is sent again as a recording.
-- If Deepgram rejects the key, Home Assistant asks for a new one.
+- If Deepgram rejects the key, Home Assistant asks for a new one. To change a key that works:
+  *Settings > Devices & services > Deepgram Streaming STT*, three-dot menu of the entry, *Reconfigure*.
 
 ## Privacy
 

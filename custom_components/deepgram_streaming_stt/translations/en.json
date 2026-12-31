@@ -18,6 +18,13 @@
           "model": "Model"
         }
       },
+      "reconfigure": {
+        "title": "Change the API key",
+        "description": "The new key takes the place of the one in use. With the permissions usage:read and billing:read the page also shows the real costs. The history stays.",
+        "data": {
+          "api_key": "API key"
+        }
+      },
       "reauth_confirm": {
         "title": "Reconnect to Deepgram",
         "description": "Deepgram rejected the API key. Enter a new one.",
@@ -33,7 +40,8 @@
       "unknown": "Unexpected error. Check the Home Assistant logs."
     },
     "abort": {
-      "reauth_successful": "The new API key is in use."
+      "reauth_successful": "The new API key is in use.",
+      "reconfigure_successful": "The new API key is in use."
     }
   },
   "options": {

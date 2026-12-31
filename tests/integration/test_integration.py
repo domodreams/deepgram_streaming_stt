@@ -159,6 +159,23 @@ async def test_options(hass, entry, aioclient_mock):
     assert "zu" not in entity.supported_languages  # reloaded with the other model
 
 
+async def test_change_key(hass, entry, aioclient_mock):
+    aioclient_mock.get(AUTH_URL, status=401)
+    form = await entry.start_reconfigure_flow(hass)
+    assert form["step_id"] == "reconfigure"
+    assert "secret" not in str(form["data_schema"].schema)
+    form = await hass.config_entries.flow.async_configure(form["flow_id"], {"api_key": "bad"})
+    assert form["errors"] == {"base": "invalid_auth"}
+    assert entry.data["api_key"] == "secret"
+
+    aioclient_mock.clear_requests()
+    aioclient_mock.get(AUTH_URL, json={})
+    done = await hass.config_entries.flow.async_configure(form["flow_id"], {"api_key": "next"})
+    await hass.async_block_till_done()
+    assert done["reason"] == "reconfigure_successful"
+    assert entry.data == {"api_key": "next", "model": "nova-3"}
+
+
 async def test_reauth(hass, entry, aioclient_mock):
     aioclient_mock.get(AUTH_URL, json={})
     form = await entry.start_reauth_flow(hass)

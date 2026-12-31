@@ -31,15 +31,15 @@ from .history import SIGNAL, TURN_ID, History
 PANEL_URL = "deepgram-streaming-stt"
 PANEL_ELEMENT = "deepgram-streaming-stt-panel"
 SCRIPT_URL = f"/{DOMAIN}/panel.js"
+SCRIPT = Path(__file__).with_name("panel.js")
 
 TURN_ID_SCHEMA = vol.All(str, vol.Match(rf"^{TURN_ID.pattern}\Z"))
 
 
 async def async_setup_page(hass: HomeAssistant) -> None:
     """Do what lasts until Home Assistant stops."""
-    script = str(Path(__file__).with_name("panel.js"))
     await hass.http.async_register_static_paths(
-        [StaticPathConfig(SCRIPT_URL, script, cache_headers=True)]
+        [StaticPathConfig(SCRIPT_URL, str(SCRIPT), cache_headers=True)]
     )
     for command in (
         ws_list,
@@ -57,6 +57,7 @@ async def async_setup_page(hass: HomeAssistant) -> None:
 async def async_add_panel(hass: HomeAssistant, entry: ConfigEntry) -> None:
     """Add the page; without a title it is not in the sidebar."""
     version = (await async_get_integration(hass, DOMAIN)).version
+    changed = int((await hass.async_add_executor_job(SCRIPT.stat)).st_mtime)
     # No config_panel_domain: it would take the place of the options
     frontend.async_register_built_in_panel(
         hass,
@@ -67,7 +68,7 @@ async def async_add_panel(hass: HomeAssistant, entry: ConfigEntry) -> None:
         config={
             "_panel_custom": {
                 "name": PANEL_ELEMENT,
-                "module_url": f"{SCRIPT_URL}?v={version}",
+                "module_url": f"{SCRIPT_URL}?v={version}-{changed}",
                 "embed_iframe": False,
                 "trust_external": False,
             }

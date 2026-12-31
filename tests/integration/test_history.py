@@ -524,7 +524,7 @@ async def test_page(hass, entry, hass_client_no_auth):  # noqa: F811
     version = json.loads(
         (Path(__file__).parents[2] / f"custom_components/{DOMAIN}/manifest.json").read_text()
     )["version"]
-    assert url.endswith(f"?v={version}")
+    assert f"?v={version}-" in url
     response = await client.get(url)
     assert response.status == 200
     text = await response.text()

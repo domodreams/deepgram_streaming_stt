@@ -18,6 +18,13 @@
           "model": "Modello"
         }
       },
+      "reconfigure": {
+        "title": "Cambia la chiave API",
+        "description": "La nuova chiave prende il posto di quella in uso. Con i permessi usage:read e billing:read la pagina mostra anche i costi reali. La cronologia resta.",
+        "data": {
+          "api_key": "Chiave API"
+        }
+      },
       "reauth_confirm": {
         "title": "Nuovo collegamento a Deepgram",
         "description": "Deepgram ha rifiutato la chiave API. Inseriscine una nuova.",
@@ -33,7 +40,8 @@
       "unknown": "Errore imprevisto. Controlla i log di Home Assistant."
     },
     "abort": {
-      "reauth_successful": "La nuova chiave API è in uso."
+      "reauth_successful": "La nuova chiave API è in uso.",
+      "reconfigure_successful": "La nuova chiave API è in uso."
     }
   },
   "options": {

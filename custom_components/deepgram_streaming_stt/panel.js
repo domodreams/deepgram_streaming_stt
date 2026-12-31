@@ -24,6 +24,7 @@ const EN = {
   requests: "Requests",
   spoken: "Text-to-speech characters",
   missing: (scopes) => `For the real figures the API key lacks these permissions: ${scopes}.`,
+  changeKey: "Change the key: three-dot menu of the integration, Reconfigure",
   accountFailed: "Could not read the figures of the account.",
   model: "Model",
   use: "Use this model",
@@ -93,6 +94,7 @@ const IT = {
   requests: "Richieste",
   spoken: "Caratteri di sintesi vocale",
   missing: (scopes) => `Per i dati reali alla chiave API mancano questi permessi: ${scopes}.`,
+  changeKey: "Cambia la chiave: menu con i tre puntini dell'integrazione, Riconfigura",
   accountFailed: "Impossibile leggere i dati dell'account.",
   model: "Modello",
   use: "Usa questo modello",
@@ -168,6 +170,7 @@ h3 { margin: 0 0 6px; font-size: 14px; font-weight: 500; }
 .head { display: flex; flex-wrap: wrap; align-items: center; gap: 8px 16px; }
 .head h2 { flex: 1; }
 .soft { color: var(--secondary-text-color, #727272); }
+a { color: var(--primary-color, #03a9f4); }
 .small { font-size: 12px; }
 .tiles { display: grid; grid-template-columns: repeat(auto-fit, minmax(120px, 1fr)); gap: 16px; margin: 12px 0 0; }
 .tiles dt { color: var(--secondary-text-color, #727272); font-size: 12px; }
@@ -605,7 +608,10 @@ class DeepgramStreamingSttPanel extends HTMLElement {
       );
     }
     if (account.missing.length) {
-      this._project.append(el("p", { class: "soft" }, t.missing(account.missing.join(", "))));
+      this._project.append(
+        el("p", { class: "soft" }, t.missing(account.missing.join(", "))),
+        el("a", { href: "/config/integrations/integration/deepgram_streaming_stt" }, t.changeKey),
+      );
     }
     if (account.failed) this._project.append(el("p", { class: "soft" }, t.accountFailed));
   }
